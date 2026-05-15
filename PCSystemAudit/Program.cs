@@ -124,9 +124,7 @@ namespace PCSystemAudit
 
     class Program
     {
-        private static readonly string serverUrl = "https://localhost:7091/swagger/index.html";
-        // Для продакшена используйте реальный URL
-        // private static readonly string serverUrl = "https://your-server.com/api/computer/audit";
+        private static readonly string serverUrl = "https://localhost:7091/api/ComputerAudit/audit";
 
         static async Task Main(string[] args)
         {
@@ -200,12 +198,12 @@ namespace PCSystemAudit
                     if (response.IsSuccessStatusCode)
                     {
                         string responseBody = await response.Content.ReadAsStringAsync();
-                        Console.WriteLine($"✅ Данные успешно отправлены!");
+                        Console.WriteLine($"Данные успешно отправлены!");
                         Console.WriteLine($"Ответ сервера: {responseBody}");
                     }
                     else
                     {
-                        Console.WriteLine($"❌ Ошибка при отправке: {response.StatusCode}");
+                        Console.WriteLine($" Ошибка при отправке: {response.StatusCode}");
                         string errorBody = await response.Content.ReadAsStringAsync();
                         Console.WriteLine($"Детали: {errorBody}");
                     }
@@ -213,12 +211,12 @@ namespace PCSystemAudit
             }
             catch (HttpRequestException ex)
             {
-                Console.WriteLine($"❌ Не удалось подключиться к серверу: {ex.Message}");
+                Console.WriteLine($" Не удалось подключиться к серверу: {ex.Message}");
                 Console.WriteLine("Проверьте доступность сервера и интернет-соединение.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"❌ Ошибка при отправке: {ex.Message}");
+                Console.WriteLine($" Ошибка при отправке: {ex.Message}");
             }
         }
 
