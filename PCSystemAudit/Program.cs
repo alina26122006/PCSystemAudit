@@ -124,7 +124,7 @@ namespace PCSystemAudit
 
     class Program
     {
-        private static readonly string serverUrl = "https://localhost:7091/api/ComputerAudit/audit";
+        private static readonly string serverUrl = "https://lukewarm-handsfree-puppet.ngrok-free.dev/api/ComputerAudit/audit";
 
         static async Task Main(string[] args)
         {
@@ -177,49 +177,54 @@ namespace PCSystemAudit
 
         static async Task SendToServer(SystemAuditReport report)
         {
-            Console.WriteLine("\nОтправка данных на сервер...");
+            Console.WriteLine($"\nОтправка данных на сервер: {serverUrl}");
 
             try
             {
-                using (var client = new HttpClient())
+                using (var handler = new HttpClientHandler())
                 {
-                    var options = new JsonSerializerOptions
-                    {
-                        WriteIndented = false,
-                        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-                    };
+                    // Отключаем проверку сертификата (только для тестирования с ngrok!)
+                    handler.ServerCertificateCustomValidationCallback =
+                        (message, cert, chain, errors) => true;
 
-                    string jsonString = JsonSerializer.Serialize(report, options);
-                    var content = new StringContent(jsonString, Encoding.UTF8, "application/json");
-
-                    Console.WriteLine($"Отправка данных на {serverUrl}");
-                    HttpResponseMessage response = await client.PostAsync(serverUrl, content);
-
-                    if (response.IsSuccessStatusCode)
+                    using (var client = new HttpClient(handler))
                     {
-                        string responseBody = await response.Content.ReadAsStringAsync();
-                        Console.WriteLine($"Данные успешно отправлены!");
-                        Console.WriteLine($"Ответ сервера: {responseBody}");
-                    }
-                    else
-                    {
-                        Console.WriteLine($" Ошибка при отправке: {response.StatusCode}");
-                        string errorBody = await response.Content.ReadAsStringAsync();
-                        Console.WriteLine($"Детали: {errorBody}");
+                        var options = new JsonSerializerOptions
+                        {
+                            WriteIndented = false,
+                            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                        };
+
+                        string jsonString = JsonSerializer.Serialize(report, options);
+                        var content = new StringContent(jsonString, Encoding.UTF8, "application/json");
+
+                        HttpResponseMessage response = await client.PostAsync(serverUrl, content);
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            string responseBody = await response.Content.ReadAsStringAsync();
+                            Console.WriteLine($"✅ Данные успешно отправлены!");
+                            Console.WriteLine($"Ответ сервера: {responseBody}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"❌ Ошибка при отправке: {response.StatusCode}");
+                            string errorBody = await response.Content.ReadAsStringAsync();
+                            Console.WriteLine($"Детали: {errorBody}");
+                        }
                     }
                 }
             }
             catch (HttpRequestException ex)
             {
-                Console.WriteLine($" Не удалось подключиться к серверу: {ex.Message}");
+                Console.WriteLine($"❌ Не удалось подключиться к серверу: {ex.Message}");
                 Console.WriteLine("Проверьте доступность сервера и интернет-соединение.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($" Ошибка при отправке: {ex.Message}");
+                Console.WriteLine($"❌ Ошибка при отправке: {ex.Message}");
             }
         }
-
         static string GetWindowsVersion()
         {
             try
